@@ -95,23 +95,19 @@ type PieTooltipEntry = {
   payload?: { name?: string; value?: number };
 };
 
-function IssueTypeTooltip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: PieTooltipEntry[];
-}) {
-  if (!active || !payload?.length) {
+function IssueTypeTooltip({ active, payload }: any) {
+  if (!active || !payload || !payload.length) {
     return null;
   }
-  const item = payload[0];
-  const name = String(item.name ?? item.payload?.name ?? "—");
-  const value = Number(item.value ?? item.payload?.value ?? 0);
+  
+  // Recharts hides the actual category name one level deeper inside the payload
+  const categoryName = payload[0].payload.name;
+  const points = payload[0].value;
+
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white shadow-lg">
-      <span className="font-medium">{name}</span>
-      <span className="text-slate-300"> : {value} Points</span>
+    <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 shadow-md">
+      <span className="font-semibold text-slate-900">{categoryName}</span>
+      <span className="text-slate-600"> : {points} Points</span>
     </div>
   );
 }
@@ -122,29 +118,30 @@ type BarTooltipEntry = {
   name?: string;
 };
 
-function LastMileTooltip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: BarTooltipEntry[];
-}) {
-  if (!active || !payload?.length) {
+function LastMileTooltip({ active, payload }: any) {
+  if (!active || !payload || !payload.length) {
     return null;
   }
-  const row = payload[0];
-  const dataKey = String(row.dataKey ?? "");
-  const hours = Number(row.value ?? 0);
-  const label =
-    dataKey === "coding"
-      ? "Coding (in progress → code complete)"
-      : dataKey === "shipping"
-        ? "Shipping (code complete → done)"
-        : row.name;
+
+  // Instead of only grabbing payload[0], we loop over all items in the payload
+  // so that both "Coding" and "Shipping" show up in the tooltip at the same time.
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white shadow-lg">
-      <p className="font-medium text-white">{label}</p>
-      <p className="mt-0.5 tabular-nums text-slate-300">{hours.toFixed(1)} hours</p>
+    <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs shadow-md space-y-1">
+      {payload.map((entry: any, index: number) => (
+        <div key={index} className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-1.5">
+            {/* Adds a tiny colored dot matching the bar segment */}
+            <div 
+              className="w-2 h-2 rounded-full" 
+              style={{ backgroundColor: entry.color }} 
+            />
+            <span className="font-medium text-slate-700">{entry.name}:</span>
+          </div>
+          <span className="text-slate-900 font-semibold">
+            {Number(entry.value).toFixed(1)} hours
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -237,12 +234,12 @@ export default function DeepInsights({ advancedMetrics }: DeepInsightsProps) {
                 </Pie>
                 <Tooltip content={<IssueTypeTooltip />} />
                 <Legend
-                  verticalAlign="bottom"
-                  align="center"
-                  layout="horizontal"
-                  wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }}
-                  formatter={(value) => <span className="text-slate-700">{value}</span>}
-                />
+  verticalAlign="bottom"
+  align="center"
+  iconType="circle"
+  wrapperStyle={{ fontSize: "12px", paddingTop: "12px" }}
+  formatter={(value) => <span className="ml-1 font-medium text-slate-700">{value}</span>}
+/>
               </PieChart>
             </ResponsiveContainer>
           )}
