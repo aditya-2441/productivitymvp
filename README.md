@@ -7,6 +7,10 @@ This app provides:
 - **Manager Summary** table for team-level visibility
 - **On-demand AI coaching insights** generated from monthly IC metrics
 
+## Live Demo
+
+- Production URL: [https://productivitymvp.vercel.app](https://productivitymvp.vercel.app)
+
 ---
 
 ## Tech Stack
