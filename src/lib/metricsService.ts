@@ -1,3 +1,4 @@
+"use server";
 import dbConnect from "@/lib/mongodb";
 import Developer from "@/models/Developer";
 import JiraIssue from "@/models/JiraIssue";
@@ -491,7 +492,7 @@ export async function generateInsights(metrics: ICMetrics): Promise<Insights> {
 
   try {
     const generationPromise = ai.models.generateContent({
-      model: "gemini-2.5-pro",
+      model: "gemini-2.5-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",

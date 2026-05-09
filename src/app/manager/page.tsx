@@ -17,7 +17,7 @@ function getParamValue(value: string | string[] | undefined): string | undefined
 
 function formatMetric(value: number | null, digits = 2, suffix = ""): string {
   if (value === null || Number.isNaN(value)) {
-    return "No data";
+    return "N/A";
   }
 
   return `${value.toFixed(digits)}${suffix}`;
@@ -33,6 +33,8 @@ function TeamMetricsRow({ member }: { member: TeamMetrics }) {
       <td className="px-4 py-3 text-zinc-700">{formatMetric(member.cycleTime, 2)}</td>
       <td className="px-4 py-3 text-zinc-700">{formatMetric(member.leadTimeForChanges, 2)}</td>
       <td className="px-4 py-3 text-zinc-700">{formatMetric(member.bugRate, 1, "%")}</td>
+      <td className="px-4 py-3 text-zinc-700">{formatMetric(member.advancedMetrics.reviewChurnRate, 1)}</td>
+      <td className="px-4 py-3 text-zinc-700">{formatMetric(member.advancedMetrics.ciFailureRate, 1, "%")}</td>
     </tr>
   );
 }
@@ -85,6 +87,8 @@ export default async function ManagerPage({ searchParams }: ManagerPageProps) {
                   <th className="px-4 py-3 font-semibold">Cycle Time (days)</th>
                   <th className="px-4 py-3 font-semibold">Lead Time (days)</th>
                   <th className="px-4 py-3 font-semibold">Bug Rate</th>
+                  <th className="px-4 py-3 font-semibold">Review Churn</th>
+                  <th className="px-4 py-3 font-semibold">CI Failure Rate</th>
                 </tr>
               </thead>
               <tbody>
