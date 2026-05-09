@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "GOOGLE_APPLICATION_CREDENTIALS=\"$(pwd)/project-d3d9c9a4-e046-40d5-a91-4d6d5d7ced35.json\" next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "seed": "node scripts/seed-db.mjs"
   },
   "dependencies": {
+    "@google/genai": "^2.0.1",
     "dotenv": "^17.4.2",
     "lucide-react": "^1.14.0",
     "mongoose": "^9.6.1",

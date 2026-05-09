@@ -217,7 +217,7 @@ export default function DeepInsights({ advancedMetrics }: DeepInsightsProps) {
           {donutData.length === 0 ? (
             <p className="flex h-full items-center justify-center text-sm text-slate-500">No data</p>
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
               <PieChart margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
                 <Pie
                   data={donutData}
@@ -248,7 +248,7 @@ export default function DeepInsights({ advancedMetrics }: DeepInsightsProps) {
 
       <div className={`${panelClass} xl:col-span-4`}>
         <h3 className="text-sm font-semibold text-slate-900">
-          <InfoTooltip content="Average review wait hours for merged PRs, grouped by change size (Small &lt;100 lines, Medium 100–400, Large &gt;400).">
+          <InfoTooltip content="Average review wait hours for merged PRs, grouped by change size (Small &lt;200 lines, Medium 200–500, Large &gt;500).">
             <span className="inline-flex cursor-help items-center gap-1">
               PR Size vs Review Time
               <Info className="h-3.5 w-3.5 text-slate-400" strokeWidth={2} aria-hidden />
@@ -256,7 +256,7 @@ export default function DeepInsights({ advancedMetrics }: DeepInsightsProps) {
           </InfoTooltip>
         </h3>
         <div className="mt-4 h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
             <BarChart data={barData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis
@@ -374,7 +374,7 @@ export default function DeepInsights({ advancedMetrics }: DeepInsightsProps) {
             </InfoTooltip>
             {totalLastMile > 0 ? (
               <div className="h-14 w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                   <BarChart
                     data={lastMileChartData}
                     layout="vertical"

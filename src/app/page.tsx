@@ -47,7 +47,7 @@ export default async function Home({ searchParams }: HomePageProps) {
     : (developers[0]?.developer_id ?? DEFAULT_DEVELOPER_ID);
 
   const metrics = await getICMetrics(selectedDev, month);
-  const insights = generateInsights(metrics);
+  const insights = await generateInsights(metrics);
   const showData = hasAnyMetricData(metrics);
 
   return (

@@ -4,6 +4,7 @@ import JiraIssue from "@/models/JiraIssue";
 import PullRequest from "@/models/PullRequest";
 import CIDeployment from "@/models/CIDeployment";
 import BugReport from "@/models/BugReport";
+import { GoogleGenAI, Schema, Type } from "@google/genai";
 
 export type DeveloperOption = {
   developer_id: string;
@@ -65,6 +66,34 @@ export type Insights = {
 };
 
 type GenericRecord = Record<string, unknown>;
+
+const INSIGHTS_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    story: {
+      type: Type.STRING,
+      description: "2-3 sentence monthly evaluation for the IC.",
+    },
+    nextSteps: {
+      type: Type.ARRAY,
+      description: "2-3 specific recommendations based on the metrics.",
+      items: {
+        type: Type.STRING,
+      },
+    },
+  },
+  required: ["story", "nextSteps"],
+};
+
+const DEFAULT_INSIGHTS: Insights = {
+  story:
+    "Delivery and quality are in a healthy range. Keep current flow and watch trends over the next month.",
+  nextSteps: [
+    "Track this baseline for two more sprints before changing process.",
+    "Keep review quality high while gradually increasing deployment cadence.",
+    "Revisit these metrics monthly with team and manager to validate improvements.",
+  ],
+};
 
 function toNumber(value: unknown): number | null {
   if (typeof value === "number" && Number.isFinite(value)) {
@@ -136,10 +165,10 @@ function prSizeBucket(lines: number | null): PrSizeCategory | null {
   if (lines === null) {
     return null;
   }
-  if (lines < 100) {
+  if (lines < 200) {
     return "Small";
   }
-  if (lines <= 400) {
+  if (lines <= 500) {
     return "Medium";
   }
   return "Large";
@@ -437,47 +466,63 @@ export async function getTeamMetrics(month: string): Promise<TeamMetrics[]> {
   return teamMetrics;
 }
 
-export function generateInsights(metrics: ICMetrics): Insights {
-  const nextSteps: string[] = [];
-  let story =
-    "Delivery and quality are in a healthy range. Keep current flow and watch trends over the next month.";
+export async function generateInsights(metrics: ICMetrics): Promise<Insights> {
+  // Initialize AI client inside the function so Next.js can load .env.local first
+  const ai = new GoogleGenAI({
+    vertexai: true,
+    project: process.env.GCP_PROJECT_ID as string,
+    location: process.env.GCP_LOCATION as string,
+  });
 
-  if (
-    metrics.cycleTime !== null &&
-    metrics.leadTimeForChanges !== null &&
-    metrics.cycleTime > 5 &&
-    metrics.leadTimeForChanges <= 2
-  ) {
-    story =
-      "Execution after code completion is fast, but end-to-end cycle time is high. Work is likely too large before implementation starts.";
-    nextSteps.push(
-      "Break tickets into smaller units with clearer acceptance criteria.",
-      "Add a mid-sprint review to unblock scope or dependency bottlenecks."
-    );
-  } else if (metrics.bugRate !== null && metrics.bugRate > 10) {
-    story =
-      "Escaped defects are above target, indicating quality checks are not catching issues early enough.";
-    nextSteps.push(
-      "Increase pre-merge test depth for high-risk changes.",
-      "Add stricter PR checklists focused on edge cases and rollback safety."
-    );
-  } else if (metrics.prThroughput < 3 && metrics.deploymentFrequency < 2) {
-    story =
-      "Throughput and release cadence are both low this month. Work likely waits too long in review or release queues.";
-    nextSteps.push(
-      "Set an SLA for first review response and monitor weekly.",
-      "Use smaller PRs to reduce review time and increase merge velocity."
-    );
-  } else {
-    nextSteps.push(
-      "Track this baseline for two more sprints before changing process.",
-      "Keep review quality high while gradually increasing deployment cadence."
-    );
+ const prompt = [
+    "You are a senior engineering manager evaluating an individual contributor's monthly performance.",
+    "Use the metrics JSON as the only source of truth.",
+    "Return only valid JSON that matches the required schema.",
+    "Requirements:",
+    "- `story`: 2-3 sentences with specific evaluation grounded in the provided numbers.",
+    "- `nextSteps`: 2-3 actionable, concrete recommendations tied directly to observed metrics.",
+    "- Avoid generic advice and avoid markdown.",
+    "Engineering Benchmarks to enforce:",
+    "- `reviewChurnRate`: 1.0 to 1.5 is the ideal target (indicates healthy collaboration). 0 is a red flag (rubber stamping), and 3+ is a bottleneck.",
+    "",
+    "Metrics JSON:",
+    JSON.stringify(metrics, null, 2),
+  ].join("\n");
+
+  try {
+    const generationPromise = ai.models.generateContent({
+      model: "gemini-2.5-pro",
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: INSIGHTS_SCHEMA,
+      },
+    });
+
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error("Insights generation timed out")), 30000);
+    });
+
+    const response = await Promise.race([generationPromise, timeoutPromise]);
+    const text = String(response.text ?? "");
+    const parsed = JSON.parse(text) as Partial<Insights>;
+
+    const validStory = typeof parsed.story === "string" ? parsed.story.trim() : "";
+    const validNextSteps = Array.isArray(parsed.nextSteps)
+      ? parsed.nextSteps.filter((step): step is string => typeof step === "string" && step.trim().length > 0)
+      : [];
+
+    if (!validStory || validNextSteps.length < 2) {
+      return DEFAULT_INSIGHTS;
+    }
+
+    return {
+      story: validStory,
+      nextSteps: validNextSteps.slice(0, 3),
+    };
+  } catch (error) {
+    console.error("\n=== GEMINI API ERROR ===");
+    console.error(error);
+    return DEFAULT_INSIGHTS;
   }
-
-  if (nextSteps.length < 3) {
-    nextSteps.push("Revisit these metrics monthly with team and manager to validate improvements.");
-  }
-
-  return { story, nextSteps };
 }
